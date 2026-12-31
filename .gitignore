@@ -1,0 +1,18 @@
+# 本地凭据与运行态数据，绝不入库
+.env
+*.db
+backend/data/
+certs/
+registry/auth/
+repo/
+deploy/
+
+# 前端依赖（由 npm ci 生成）
+frontend/node_modules/
+
+# 杂项
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+*.bak-*

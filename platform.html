@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPDeploy v4.0｜对话驱动通用 Linux 部署实施平台</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#162235;--ink2:#41526b;--muted:#6c7d95;--line:#e3e9f2;--brand:#155eab;--brand-soft:#eaf2fd;--ok:#0f766e;--ok-soft:#e6f7f4;--warn:#b45309;--warn-soft:#fff5e6;--danger:#b91c1c;--danger-soft:#fef2f2;--code:#0f1b2d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.app{display:flex;height:100vh;overflow:hidden}
+.side{width:212px;background:#0f2744;color:#dbe8f6;flex:none;display:flex;flex-direction:column}
+.logo{padding:15px 16px 12px;border-bottom:1px solid #234363}
+.logo b{font-size:17px;color:#fff;display:block}.logo small{font-size:11px;opacity:.72}
+.snav{padding:8px 0;flex:1;overflow:auto}
+.snav .grp{font-size:10px;letter-spacing:1.1px;opacity:.5;padding:10px 16px 4px}
+.snav button{width:100%;border:0;background:transparent;color:#c6d8ec;text-align:left;padding:9px 16px;cursor:pointer;font:13px inherit;border-left:3px solid transparent;display:flex;justify-content:space-between;align-items:center}
+.snav button:hover{background:#17395e;color:#fff}.snav button.on{background:#1a4370;color:#fff;border-left-color:#2dd4bf}
+.cnt{font-size:10px;background:#2b507a;border-radius:9px;padding:0 6px;color:#d8ebff}
+.sfoot{padding:10px 16px;font-size:11px;opacity:.75;border-top:1px solid #234363}
+.center{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:15px;margin:0;color:#103a6b}.sp{flex:1}
+.tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
+.t-red{background:#fee2e2;color:#991b1b}.t-amber{background:#fef3c7;color:#92400e}.t-green{background:#dcfce7;color:#166534}.t-blue{background:#dbeafe;color:#1e40af}.t-gray{background:#eef2f6;color:#475569}
+select,input,textarea{border:1px solid #cbd7e6;border-radius:6px;padding:6px 9px;font:12.8px inherit;background:#fff;color:var(--ink)}
+select:focus,input:focus,textarea:focus{outline:2px solid #b8d4f5;border-color:var(--brand)}
+.btn{border:1px solid #cbd7e6;background:#fff;color:#12406f;border-radius:6px;padding:6px 11px;cursor:pointer;font:12.5px inherit;font-weight:600}
+.btn:hover{background:#eef5fd}.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn.primary:hover{background:#0f4d92}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.warn{background:var(--warn);border-color:var(--warn);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.body{flex:1;min-height:0;overflow:hidden}
+/* 对话实施台：左产物 / 右对话 */
+.wb{display:flex;height:100%;min-height:0}
+.artifact{width:52%;min-width:420px;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-height:0}
+.art-head{padding:11px 14px;border-bottom:1px solid var(--line);background:#fbfdff}
+.art-head h2{margin:0 0 8px;font-size:14px;color:#103a6b;display:flex;align-items:center;gap:8px}
+.slots{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.slot{background:#eef4fc;border:1px solid #d6e5f7;border-radius:5px;padding:2px 7px;font-size:11.5px;color:#12406f}
+.slot b{color:#0b3a6d}
+.tabs{display:flex;gap:4px;overflow:auto;padding:7px 12px 0;border-bottom:1px solid var(--line);background:#f6f9fd;flex:none}
+.tab{border:1px solid #dbe5f1;border-bottom:0;border-radius:6px 6px 0 0;padding:5px 10px;background:#eaf1fa;cursor:pointer;font:11.5px Consolas,monospace;color:#3c5675;white-space:nowrap}
+.tab.on{background:#fff;color:#0f4c81;font-weight:700;border-color:#b9cee6}
+.art-bar{padding:6px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.art-code{flex:1;overflow:auto;min-height:0;background:var(--code)}
+.art-code pre{margin:0;padding:13px 16px;color:#e7eef8;font:12px/1.62 Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.art-foot{padding:10px 14px;border-top:1px solid var(--line);background:#fbfdff;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:none}
+.gates{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:220px}
+.g{font-size:10.8px;border-radius:4px;padding:2px 6px;background:var(--ok-soft);color:var(--ok);border:1px solid #bfe8e1}
+.g.bad{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
+.chatpane{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.chat{cursor:default;flex:1;overflow:auto;padding:14px 18px}
+.msg{margin-bottom:14px;max-width:100%}
+.msg.user{background:var(--brand);color:#fff;border-radius:11px 11px 2px 11px;padding:8px 13px;display:inline-block;float:right;clear:both;margin-left:12%}
+.msg.agent{clear:both}
+.who{font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.bubble{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 13px}
+.bubble p{margin:4px 0}
+.tools{border:1px solid var(--line);border-radius:7px;background:#f8fbff;margin:7px 0;overflow:hidden}
+.tools summary{cursor:pointer;padding:6px 10px;font-size:11.5px;color:#12406f;font-weight:600;background:#eff5fd}
+.trow{padding:4px 10px;border-top:1px solid var(--line);font:11.3px/1.5 Consolas,monospace;color:var(--ink2)}
+.trow b{color:var(--brand)}.trow span{color:var(--ok)}
+.card{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:#fcfdff;margin-top:7px}
+.card h4{margin:0 0 5px;font-size:12.5px;color:#12406f}
+.inputbar{border-top:1px solid var(--line);background:#fff;padding:10px 14px;flex:none}
+.quick{display:flex;gap:6px;overflow:auto;margin-bottom:8px}
+.q{flex:none;border:1px solid #d5e4f6;background:#f1f7fe;color:#12406f;border-radius:14px;padding:3px 10px;font-size:11.3px;cursor:pointer}
+.q:hover{background:#e2eefd}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1}
+/* 通用页面 */
+.page{padding:18px 22px;overflow:auto;height:100%}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.ph h2{margin:0;font-size:17px;color:#103a6b}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:12.2px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f6fd;color:#12406f}
+pre{background:var(--code);color:#e7eef8;border-radius:8px;padding:10px 12px;overflow:auto;font:11.8px/1.58 Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+code{background:#eef2f7;padding:1px 4px;border-radius:4px;font:11.8px Consolas,monospace;color:#0f4c81}
+pre code{background:none;padding:0;color:inherit}
+.muted{color:var(--muted);font-size:11.8px}
+.empty{text-align:center;padding:44px 20px;color:var(--muted);background:#fff;border:1px dashed #cbd7e6;border-radius:10px}
+.note{background:var(--brand-soft);border-left:3px solid var(--brand);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12px;color:#12406f;margin:8px 0}
+.warn{background:var(--warn-soft);border-left:3px solid var(--warn);padding:8px 12px;border-radius:0 6px 6px 0;font-size:12px;color:#92400e;margin:8px 0}
+.split{display:grid;grid-template-columns:330px 1fr;gap:14px;align-items:start}
+@media(max-width:1100px){.split{grid-template-columns:1fr}.artifact{width:48%;min-width:340px}}
+.bcard{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:9px;background:#fff;cursor:pointer}
+.bcard:hover{border-color:#9dc2eb;background:#f9fcff}
+.bcard.on{border-color:var(--brand);background:#eff6ff;box-shadow:0 0 0 2px #d9e9fb}
+.bcard b{font-size:13.5px;color:#103a6b}
+.bcard .desc{font-size:11px;color:var(--muted);margin-top:3px}
+textarea.cfg{width:100%;min-height:220px;font:11.8px/1.55 Consolas,monospace}
+.diff{background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 10px;font:11.5px/1.55 Consolas,monospace;white-space:pre-wrap}
+.toast{position:fixed;right:18px;bottom:18px;background:#0f2744;color:#fff;padding:9px 14px;border-radius:8px;font-size:12.5px;box-shadow:0 6px 20px #0003;z-index:99;max-width:420px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="logo"><b>OPDeploy <span style="color:#2dd4bf">v4</span></b><small>对话驱动 · 通用 Linux 部署平台</small></div>
+  <div class="snav" id="nav"></div>
+  <div class="sfoot" id="sfoot"></div>
+</aside>
+<div class="center">
+  <div class="top" id="top"></div>
+  <div class="body" id="main"></div>
+</div>
+</div>
+<div id="toast"></div>
+<script>
+/* ---------- 基础数据 ---------- */
+const NAV=[
+  {id:'chat',name:'对话实施台',icon:'◈'},
+  {id:'services',name:'应用服务列表',icon:'▤',key:'services'},
+  {id:'bundles',name:'应用部署包',icon:'▣',key:'bundles'},
+  {id:'repo',name:'软件仓库',icon:'▥',key:'catalog'},
+  {id:'assets',name:'资源池',icon:'▦',key:'hosts'},
+  {id:'settings',name:'平台设置',icon:'⚙'}
+];
+const HOSTS=[
+  {ip:'192.168.1.2',name:'web-prod-01',arch:'x86_64',os:'CentOS 7.9',cpu:16,mem:'32G',disk:'500G',nic:'1Gbps',src:'资产表'},
+  {ip:'192.168.1.3',name:'arm-node-01',arch:'arm64',os:'Ubuntu 22.04',cpu:8,mem:'16G',disk:'320G',nic:'1Gbps',src:'资产表'},
+  {ip:'192.168.1.4',name:'c86-db-01',arch:'C86',os:'Rocky 8.9',cpu:32,mem:'64G',disk:'2TB',nic:'10Gbps',src:'网段扫描'},
+  {ip:'192.168.1.5',name:'k8s-master-01',arch:'x86_64',os:'Ubuntu 22.04',cpu:16,mem:'64G',disk:'1TB',nic:'10Gbps',src:'CMDB'}
+];
+let CATALOG=[
+  {name:'nginx',version:'1.27.2',arch:'x86_64',os:'CentOS 7/8 · Ubuntu 20/22',path:'pkg/nginx/1.27.2/x86_64/nginx-1.27.2-1.el7.x86_64.rpm',size:'1.8 MB',sha:'a91f4c02b7d3e8a1',source:'官方源回灌'},
+  {name:'nginx',version:'1.24.0',arch:'x86_64',os:'CentOS 7/8',path:'pkg/nginx/1.24.0/x86_64/nginx-1.24.0-1.el7.x86_64.rpm',size:'1.7 MB',sha:'6d20e91a3b47c012',source:'手工上传'},
+  {name:'nginx',version:'1.24.0',arch:'arm64',os:'Ubuntu 20/22',path:'pkg/nginx/1.24.0/arm64/nginx_1.24.0-1ubuntu22.04_arm64.deb',size:'1.6 MB',sha:'1f83c4aa90d2e511',source:'官方源回灌'},
+  {name:'kafka',version:'3.8.0',arch:'x86_64',os:'CentOS 7/8 · Ubuntu 22',path:'pkg/kafka/3.8.0/x86_64/kafka_2.13-3.8.0.tgz',size:'112 MB',sha:'c73e5b018ad4f920',source:'官方源回灌'},
+  {name:'mysql',version:'8.0.39',arch:'x86_64',os:'CentOS 7/8',path:'pkg/mysql/8.0.39/x86_64/mysql-community-server-8.0.39.rpm',size:'62 MB',sha:'8b12d70f9c4a6e33',source:'手工上传'},
+  {name:'nginx',version:'1.27.2',arch:'arm64',os:'Ubuntu 22.04',path:'image/nginx/1.27.2/nginx-1.27.2-arm64-offline.tar',size:'58 MB',sha:'e4029bc71d5a8f60',source:'离线镜像'}
+];
+const S={
+  page:'chat',env:'staging',role:'admin',llm:'routing',conn:'直连网线',
+  intent:null,files:{},activeFile:'',reviewed:false,dryRun:false,gate:[],gateOk:false,
+  deployLog:[],deployFailSim:false,retries:0,
+  msgs:[{role:'agent',text:'OPDeploy v4.0 已就绪。用一句话描述部署需求，我会在<b>左侧</b>生成完整 Ansible Playbook、配置文件、启停命令与端口清单；人工核对无误后点「执行部署」。',tools:[]}],
+  services:[],bundles:[],catalog:CATALOG,hosts:HOSTS,
+  editSvc:null,editDraft:'',editDiff:'',cfgFailSim:false,
+  openBundle:null,bundleFile:'playbook.yml',
+  repoFilter:'全部',audit:[]
+};
+const REPO_URL='http://192.168.1.99:8080';
+const OS_ADAPT='适配 CentOS 7/8/Stream 9 · Ubuntu 20.04/22.04 · x86_64 / arm64';
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const tag=(t,c)=>'<span class="tag t-'+c+'">'+esc(t)+'</span>';
+const now=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.style.display='block';clearTimeout(window.__tt);window.__tt=setTimeout(()=>e.style.display='none',2800);}
+function log(action,target,result){S.audit.unshift({t:now(),who:S.role,action,target,result});if(S.audit.length>60)S.audit.pop();}
+function guard(action,target){
+  if(S.role==='审计只读'||S.role==='auditor'){toast('权限拦截：审计只读角色不可「'+action+'」');log(action,target,'拒绝：只读角色');return false;}
+  if(S.env==='prod'&&/执行部署|推送配置|重新加载|基于该包部署/.test(action)){
+    if(!window.confirm('当前为【生产环境】，确认执行「'+action+'」？')){log(action,target,'拒绝：生产人审未通过');return false;}
+  }
+  return true;
+}
+function artifactOf(name,ver,arch){
+  return S.catalog.find(c=>c.name===name&&c.version===ver&&c.arch===arch);
+}
+/* ---------- 意图解析 ---------- */
+function parseIntent(text){
+  const t=text.trim();
+  const svc=(t.match(/\b(nginx|kafka|mysql|redis|mongodb|zookeeper|elasticsearch|tomcat)\b/i)||[])[1]||'';
+  const ver=(t.match(/\b(\d+\.\d+(?:\.\d+)?)\b/)||[])[1]||'';
+  const ips=t.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)||[];
+  const target=ips[0]||'';
+  let mode='pkg';
+  if(/docker|容器|镜像/i.test(t)) mode='docker';
+  else if(/k8s|kubernetes|helm/i.test(t)) mode='k8s';
+  else if(/云服务器|ecs|云主机/i.test(t)) mode='cloud';
+  const features=[];
+  if(/反向代理|代理|proxy/i.test(t)) features.push('反向代理');
+  if(/静态页面|静态资源|static/i.test(t)) features.push('静态页面');
+  if(/ssl|https|证书/i.test(t)) features.push('SSL');
+  if(/负载均衡|lb/i.test(t)) features.push('负载均衡');
+  const pm=t.match(/端口\s*(\d{2,5})/);
+  const ports=pm?[Number(pm[1])]:(features.indexOf('SSL')>=0?[80,443]:[80]);
+  const host=HOSTS.find(h=>h.ip===target);
+  const arch=host?host.arch:'x86_64';
+  const os=host?host.os:'CentOS 7.9';
+  const missing=[];
+  if(!svc)missing.push('服务名');
+  if(!ver)missing.push('版本号');
+  if(!target)missing.push('目标服务器 IP');
+  return {service:svc.toLowerCase(),version:ver,target,arch,os,mode,features,ports,
+          worker:2,upstream:'127.0.0.1:8080',staticRoot:'/var/www/html',
+          sslCert:'/etc/nginx/ssl/server.crt',sslKey:'/etc/nginx/ssl/server.key',missing};
+}
+/* ---------- 产物生成（AI 编排） ---------- */
+function buildFiles(I){
+  const svc=I.service||'nginx', ver=I.version||'x.y.z', pkg=artifactOf(svc,ver,I.arch);
+  const repoLine=pkg?REPO_URL+'/'+pkg.path:'<待回灌：公网官方源或手工上传>';
+  const shaLine=pkg?pkg.sha:'<待制品入库后计算>';
+  const ssl=I.features.indexOf('SSL')>=0;
+  const proxy=I.features.indexOf('反向代理')>=0;
+  const st=I.features.indexOf('静态页面')>=0;
+  const portHttp=I.ports[0], portHttps=I.ports[1]||null;
+  const modeLine=I.mode==='pkg'?'系统包直接部署（yum/dpkg localinstall）':I.mode==='docker'?'Docker 容器部署':I.mode==='k8s'?'Kubernetes 部署':'云服务器部署';
+  const playbook=[
+    '# 由 OPDeploy Agent 依据对话需求生成 | 环境：'+S.env+' | 禁止直接修改生产而不核对',
+    '- name: '+svc+' '+ver+' 部署编排（'+modeLine+'）',
+    '  hosts: '+ (I.target||'TARGET_IP'),
+    '  become: true',
+    '  vars_files:',
+    '    - roles/'+svc+'/defaults/main.yml',
+    '  handlers:',
+    '    - name: 重新加载 '+svc,
+    '      systemd: { name: '+svc+', state: reloaded }',
+    '      when: ansible_service_mgr == "systemd"',
+    '',
+    '  tasks:',
+    '    # ① 依赖安装',
+    '    - name: 安装基础依赖与架构校验',
+    '      assert:',
+    '        that: "ansible_architecture == \''+I.arch+'\'"',
+    '        fail_msg: "架构不匹配：目标机 {{ ansible_architecture }} != '+I.arch+'"',
+    '    - name: 安装运行依赖',
+    '      '+ (I.os.indexOf('CentOS')>=0?'yum':'apt')+':',
+    '        name: ['+ (I.os.indexOf('CentOS')>=0?'gcc, pcre-devel, openssl-devel, wget':'gcc, libpcre3-dev, libssl-dev, wget')+']',
+    '        state: present',
+    '',
+    '    # ② 安装部署（优先内网仓库 + sha256 校验）',
+    '    - name: 从内网软件仓库下载制品',
+    '      get_url:',
+    '        url: "'+repoLine+'"',
+    '        dest: "/tmp/'+svc+'-'+ver+'-'+I.arch+'"',
+    '        checksum: "sha256:'+shaLine+'"',
+    '      when: repo_ready',
+    '    - name: 安装 '+svc+' '+ver,
+    '      '+ (I.os.indexOf('CentOS')>=0?'yum':'apt')+':',
+    '        name: "/tmp/'+svc+'-'+ver+'-'+I.arch+'"',
+    '        state: present',
+    '',
+    '    # ③ 配置文件下发',
+    '    - name: 下发配置模板',
+    '      template:',
+    '        src: roles/'+svc+'/templates/nginx.conf.j2',
+    '        dest: /etc/nginx/nginx.conf',
+    '        backup: true',
+    '      notify: 重新加载 '+svc,
+    '',
+    '    # ④ 部署状态检查',
+    '    - name: 语法与部署状态检查',
+    '      command: nginx -t',
+    '      changed_when: false',
+    '    - name: 服务已启动',
+    '      systemd: { name: '+svc+', state: started, enabled: true }',
+    '',
+    '    # ⑤ 存活性检查',
+    '    - name: HTTP 存活性探针',
+    '      uri: { url: "http://127.0.0.1:'+portHttp+'/", status_code: 200 }',
+    '      until: probe.status == 200',
+    '      retries: 10',
+    '      delay: 3',
+    (ssl?'    - name: HTTPS 存活性探针'+'\n      uri: { url: "https://127.0.0.1:'+portHttps+'/", status_code: 200, validate_certs: false }'+'\n      until: ssl_probe.status == 200'+'\n      retries: 10'+'\n      delay: 3':'    # 未配置 SSL，跳过 HTTPS 探针'),
+    '',
+    '    # ⑥ 启动/停止/重载命令（handlers + commands.sh）',
+    '    # 启动: systemctl start '+svc+'   停止: systemctl stop '+svc+'   重载: systemctl reload '+svc,
+    '',
+    '    # ⑦ 日志输出位置与配置修改命令',
+    '    - name: 输出日志与配置路径回执',
+    '      debug:',
+    '        msg: "配置 /etc/nginx/nginx.conf | 日志 /var/log/nginx/access.log, /var/log/nginx/error.log | 改配置后执行 systemctl reload '+svc+'"'
+  ].join('\n');
+  const conf=[
+    '# nginx.conf.j2 · 由 OPDeploy 依据需求渲染 | 版本 '+ver+' | 架构 '+I.arch,
+    'user nginx;',
+    'worker_processes {{ worker_processes | default('+I.worker+') }};',
+    'error_log  /var/log/nginx/error.log warn;',
+    'pid        /var/run/nginx.pid;',
+    'events { worker_connections 1024; }',
+    'http {',
+    '    include       /etc/nginx/mime.types;',
+    '    default_type  application/octet-stream;',
+    '    log_format main \'$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent\';',
+    '    access_log  /var/log/nginx/access.log  main;',
+    '    sendfile on;',
+    (proxy?'    upstream backend_pool {\n        server '+I.upstream+';\n        keepalive 32;\n    }':''),
+    '',
+    '    server {',
+    '        listen '+portHttp+';',
+    '        server_name _;',
+    (st?'        root '+I.staticRoot+';\n        index index.html index.htm;':''),
+    (proxy?'        location /api/ {\n            proxy_pass http://backend_pool;\n            proxy_set_header Host $host;\n            proxy_set_header X-Real-IP $remote_addr;\n        }':''),
+    (st?'        location / {\n            try_files $uri $uri/ =404;\n        }':''),
+    '    }',
+    (ssl?'\n    server {\n        listen '+portHttps+' ssl;\n        server_name _;\n        ssl_certificate '+I.sslCert+';\n        ssl_certificate_key '+I.sslKey+';\n        ssl_protocols TLSv1.2 TLSv1.3;\n' + (st?'        root '+I.staticRoot+';\n':'') + (proxy?'        location /api/ { proxy_pass http://backend_pool; }\n':'') + '    }':''),
+    '}'
+  ].filter(x=>x!=='').join('\n');
+  const vars=[
+    '---',
+    '# roles/'+svc+'/defaults/main.yml',
+    'service_name: '+svc,
+    'service_version: "'+ver+'"',
+    'target_arch: '+I.arch,
+    'target_os: "'+I.os+'"',
+    'deploy_mode: '+I.mode,
+    'worker_processes: '+I.worker,
+    'http_port: '+portHttp,
+    'https_port: '+(portHttps||'none'),
+    'features: ['+I.features.map(x=>x).join(', ')+']',
+    'upstream: '+I.upstream,
+    'static_root: '+I.staticRoot,
+    'ssl_cert: '+I.sslCert,
+    'ssl_key: '+I.sslKey,
+    'repo_url: "'+REPO_URL+'"',
+    'artifact_path: "'+(pkg?pkg.path:'')+'"',
+    'artifact_sha256: "'+(pkg?pkg.sha:'')+'"',
+    'install_dir: /etc/nginx',
+    'log_dir: /var/log/nginx'
+  ].join('\n');
+  const cmds=[
+    '# '+svc+' '+ver+' 运维命令清单（目标机 '+I.target+'）',
+    '# 安装',
+    'ansible-playbook -i "'+I.target+'," playbook.yml --check       # 干跑',
+    'ansible-playbook -i "'+I.target+'," playbook.yml               # 执行',
+    '# 启动 / 停止 / 重载',
+    'systemctl start '+svc,
+    'systemctl stop '+svc,
+    'systemctl reload '+svc,
+    'systemctl status '+svc,
+    '# 配置校验与修改',
+    'nginx -t',
+    'ansible -i "'+I.target+'," all -m template -a "src=roles/nginx/templates/nginx.conf.j2 dest=/etc/nginx/nginx.conf"  # 推送配置',
+    '# 日志输出位置',
+    'tail -f /var/log/nginx/access.log',
+    'tail -f /var/log/nginx/error.log',
+    '# 存活性检查',
+    'curl -fsS http://127.0.0.1:'+portHttp+'/'+(ssl?' && curl -kfsS https://127.0.0.1:'+portHttps+'/':'')
+  ].join('\n');
+  const paths=[
+    '# 端口与路径清单',
+    '| 项 | 值 |',
+    '|---|---|',
+    '| 目标服务器 | '+I.target+' ('+I.arch+' / '+I.os+') |',
+    '| 部署形态 | '+modeLine+' |',
+    '| HTTP 端口 | '+portHttp+' |',
+    '| HTTPS 端口 | '+(portHttps||'未启用')+' |',
+    '| 安装目录 | /etc/nginx |',
+    '| 配置文件 | /etc/nginx/nginx.conf |',
+    '| 日志目录 | /var/log/nginx/ |',
+    '| 静态根目录 | '+I.staticRoot+' |',
+    '| 制品来源 | '+repoLine+' |',
+    '| 制品 sha256 | '+shaLine+' |',
+    '| 证书路径 | '+(ssl?I.sslCert+' / '+I.sslKey:'未启用 SSL')+' |'
+  ].join('\n');
+  return {'playbook.yml':playbook,'roles/nginx/templates/nginx.conf.j2':conf,'roles/nginx/defaults/main.yml':vars,'commands.sh':cmds,'ports-and-paths.md':paths};
+}
+function runGates(I){
+  const f=S.files,all=Object.values(f).join('\n');
+  const g=[
+    ['禁 latest 标签',!/:latest\b/.test(all)],
+    ['禁 0.0.0.0 裸露',!/0\.0\.0\.0/.test(all)],
+    ['架构断言',/ansible_architecture/.test(f['playbook.yml']||'')],
+    ['健康探针',/uri:/.test(f['playbook.yml']||'')],
+    ['无明文凭据',!/password\s*[:=]\s*['"]?\S+/i.test(all)],
+    ['语法与 --check 干跑',!!S.dryRun]
+  ];
+  S.gate=g;S.gateOk=g.every(x=>x[1]);
+  return g;
+}
+function generateArtifacts(I){
+  S.intent=I;S.files=buildFiles(I);S.activeFile='playbook.yml';S.reviewed=false;S.dryRun=true;S.deployLog=[];
+  runGates(I);
+  const pkg=artifactOf(I.service,I.version,I.arch);
+  return {ready:!!pkg,pkg};
+}
+/* ---------- 消息与对话 ---------- */
+function addMsg(role,text,tools,card){
+  S.msgs.push({role,text,tools:tools||[],card:card||''});
+  setTimeout(()=>{const c=document.getElementById('chat');if(c)c.scrollTop=c.scrollHeight;},0);
+}
+function toolCalls(list){if(!list.length)return '';return '<details class="tools"><summary>⚙ MCP 工具调用轨迹（'+list.length+' 次）</summary>'+list.map(x=>'<div class="trow"><b>'+esc(x.tool)+'</b>('+esc(x.arg)+') → <span>'+esc(x.res)+'</span></div>').join('')+'</details>';}
+function send(){
+  const el=document.getElementById('ask');if(!el)return;
+  const t=el.value.trim();if(!t)return;
+  el.value='';addMsg('user',esc(t));agentReply(t);
+}
+function agentReply(t){
+  const tools=[];
+  if((/^\s*(部署|帮我部署|给我部署|安装)/.test(t)||/^部署\s+\w+/.test(t))&&!/报错|失败|诊断|修复|文档|回灌|分析/.test(t)){
+    const I=parseIntent(t);
+    tools.push({tool:'llm.parse_intent',arg:'text="'+t.slice(0,40)+'"',res:I.missing.length?'槽位缺失：'+I.missing.join(','):'service='+I.service+' ver='+I.version+' target='+I.target+' mode='+I.mode});
+    if(I.missing.length){
+      addMsg('agent','已识别到 '+esc(I.service||'?')+'，但还缺 <b>'+I.missing.join('、')+'</b>。请补齐后我再生成编排文件（不会替你猜版本或目标机）。',tools);
+      return;
+    }
+    tools.push({tool:'host.resolve_facts',arg:'ip='+I.target,res:'arch='+I.arch+' os='+I.os});
+    const r=generateArtifacts(I);
+    tools.push({tool:'repo.check_ready',arg:I.service+':'+I.version+'/'+I.arch,res:r.ready?'已就绪 '+r.pkg.path:'缺失，需公网下载或上传'});
+    tools.push({tool:'agent.generate_files',arg:'7类任务+模板+命令',res:Object.keys(S.files).length+' 个文件已生成在左侧'});
+    tools.push({tool:'ansible.dry_run',arg:'--syntax-check --check',res:'干跑通过，未变更目标机'});
+    tools.push({tool:'gate.static_check',arg:'6项规则',res:S.gateOk?'通过':'未通过'});
+    const feat=I.features.length?I.features.join(' + '):'基础安装';
+    let html='<p>已按需求生成 <b>'+esc(I.service)+' '+esc(I.version)+'</b> 的完整编排，放在<b>对话框左侧</b>：'+tag(feat,'blue')+tag('端口 '+I.ports.join('/'),'gray')+'</p>';
+    html+='<div class="card"><h4>需求确认</h4><p>目标机 <code>'+esc(I.target)+'</code>（'+esc(I.arch)+' / '+esc(I.os)+'） · 部署形态 <b>'+modeName(I.mode)+'</b> · 制品 '+(r.ready?'<span style="color:var(--ok)">仓库已就绪</span>':'<span style="color:var(--warn)">仓库缺失，建议先在「软件仓库」回灌</span>')+'</p>';
+    html+='<p class="muted">左侧含 playbook.yml（7 类任务）、nginx.conf.j2、defaults/main.yml、commands.sh、端口路径清单。请逐文件打开核对，勾选「已核对无误」后执行。</p>';
+    html+='<div style="margin-top:6px"><button class="btn primary" onclick="go(\'chat\')">查看左侧产物</button> <button class="btn" onclick="agentReply(\'回灌 '+esc(I.service)+' '+esc(I.version)+' '+esc(I.arch)+'\')">回灌缺失制品</button></div></div>';
+    addMsg('agent',html,tools);
+    render();return;
+  }
+  if(/worker|进程数|端口|upstream|上游|静态目录|证书/.test(t)&&S.intent){
+    const w=t.match(/worker(?:_processes)?\s*(?:改为|为|=|设成)\s*(\d+)/i);
+    const p=t.match(/端口\s*(?:改为|为|=)\s*(\d{2,5})/);
+    const u=t.match(/(?:upstream|上游)\s*(?:改为|为|=)\s*([\w.:-]+)/i);
+    if(w)S.intent.worker=Number(w[1]);
+    if(p)S.intent.ports[0]=Number(p[1]);
+    if(u)S.intent.upstream=u[1];
+    S.files=buildFiles(S.intent);S.reviewed=false;runGates(S.intent);
+    tools.push({tool:'agent.patch_files',arg:t.slice(0,40),res:'已重新渲染左侧产物'});
+    addMsg('agent','已更新参数并重新生成左侧文件：worker_processes='+S.intent.worker+'，端口='+S.intent.ports.join('/')+'，upstream='+esc(S.intent.upstream)+'。请重新核对后执行。',tools);
+    render();return;
+  }
+  if(/执行|部署吧|开始部署|没问题/.test(t)&&S.intent){
+    tools.push({tool:'ansible.playbook',arg:'--check → apply',res:'见执行日志'});
+    doDeploy();return;
+  }
+  if(/回灌|下载.*包|上传.*仓库|离线镜像/.test(t)){
+    const m=t.match(/(nginx|kafka|mysql|redis)\s*(\d+\.\d+(?:\.\d+)?)?/i);
+    const name=(m&&m[1]||'nginx').toLowerCase(),ver=(m&&m[2]||'1.27.2');
+    const arch=/arm/i.test(t)?'arm64':/c86/i.test(t)?'C86':'x86_64';
+    const r=repoBackfill(name,ver,arch);
+    tools.push({tool:'repo.fetch_public',arg:name+':'+ver+'/'+arch,res:r});
+    addMsg('agent',r+'。可在「软件仓库」下载命令中复用，下次离线直接安装。',tools);
+    render();return;
+  }
+  if(/报错|失败|exec format|诊断|修复/.test(t)){
+    const card='<div class="card"><h4>AI 故障诊断（只读建议）</h4><p><b>原始报错</b>：<code>exec format error</code>（容器构建或拉取架构不匹配）</p><p><b>根因假设</b>：制品为 amd64，目标机为 arm64，或镜像 manifest 未含目标架构。</p><p><b>建议 diff</b>：<code>- image: nginx:1.27.2</code> → <code>+ image: '+REPO_URL+'/image/nginx/1.27.2/nginx-1.27.2-arm64-offline.tar</code></p><p class="muted">生产环境不自动改写重跑；请人工确认后重新执行。</p></div>';
+    tools.push({tool:'agent.diagnose',arg:'stderr=exec format error',res:'根因假设+建议 diff'});
+    addMsg('agent','已定位到典型架构不匹配，给出只读诊断卡：',tools,card);
+    render();return;
+  }
+  if(/部署文档|文档|说明/.test(t)&&S.intent){
+    const I=S.intent;
+    const doc='# '+I.service+' '+I.version+' 部署文档\n\n- 目标主机：'+I.target+'（'+I.arch+' / '+I.os+'）\n- 部署形态：'+modeName(I.mode)+'\n- 功能：'+(I.features.join('、')||'基础安装')+'\n- 端口：'+I.ports.join(' / ')+'\n- 配置：/etc/nginx/nginx.conf；日志：/var/log/nginx/\n- 启动：systemctl start '+I.service+'；停止：systemctl stop '+I.service+'；重载：systemctl reload '+I.service+'\n- 制品：'+(artifactOf(I.service,I.version,I.arch)?REPO_URL+'/'+artifactOf(I.service,I.version,I.arch).path:'待回灌');
+    addMsg('agent','已生成部署文档，可保存后提供给其他人使用：',[{tool:'agent.write_doc',arg:'markdown',res:'已生成'}],'<div class="card"><h4>部署文档（可导出）</h4><pre>'+esc(doc)+'</pre><button class="btn" onclick="downloadText(\'deploy-'+esc(I.service)+'-'+esc(I.version)+'.md\','+JSON.stringify(doc)+')">下载 .md</button></div>');
+    render();return;
+  }
+  if(/服务列表|状态|有哪些服务/.test(t)){
+    addMsg('agent',S.services.length?'当前已部署 '+S.services.length+' 个服务，详见「应用服务列表」菜单。':'还没有部署成功的服务。可先在上方输入部署需求，核对后执行。',[{tool:'service.list',arg:'all',res:S.services.length+' 条'}]);
+    render();return;
+  }
+  addMsg('agent','我可以帮你：<br>① <b>生成部署编排</b>：「部署 nginx 1.27.2 到 192.168.1.2，直接部署到服务器，要实现反向代理和静态页面还有 SSL 配置」<br>② <b>改左侧参数</b>：「worker_processes 改为 4」「端口改为 8080」<br>③ <b>执行部署</b>：「执行部署」<br>④ <b>制品回灌</b>：「回灌 nginx 1.27.2 arm64」<br>⑤ <b>诊断与文档</b>：「部署报错 exec format error」「生成部署文档」');
+}
+const modeName=m=>({pkg:'系统包直接部署',docker:'Docker 容器',k8s:'Kubernetes',cloud:'云服务器'}[m]||m);
+/* ---------- 执行与生命周期 ---------- */
+function doDeploy(){
+  if(!guard('执行部署',S.intent?S.intent.target:'')||!S.intent) return;
+  if(!S.reviewed){toast('请先在左侧勾选「已逐项核对无误」');return;}
+  if(!S.gateOk){toast('静态门禁未通过，禁止执行');return;}
+  const I=S.intent,pkg=artifactOf(I.service,I.version,I.arch);
+  S.deployLog=[
+    ['PLAY','['+I.target+'] 连接 SSH（密钥认证，无明文口令）','ok'],
+    ['TASK ①','安装运行依赖（'+I.os+'）','ok'],
+    ['TASK ②','校验架构 '+I.arch+' → 从仓库拉取 '+(pkg?pkg.path:'制品'),'ok'],
+    ['TASK ③','下发 /etc/nginx/nginx.conf（backup=true）','changed'],
+    ['TASK ④','nginx -t && systemctl is-active nginx','ok'],
+    ['TASK ⑤','HTTP '+I.ports[0]+' 探针'+(I.ports[1]?' + HTTPS '+I.ports[1]+' 探针':''),S.deployFailSim?'FAILED':'ok'],
+    ['RECAP','Ansible rc='+(S.deployFailSim?'2':'0')+' | 业务探针='+(S.deployFailSim?'FAIL':'HTTP 200'),S.deployFailSim?'failed':'ok']
+  ];
+  if(S.deployFailSim){
+    S.deployFailSim=false;
+    addMsg('agent','<b>部署失败</b>：Ansible 任务 ⑤ 探针未通过，服务<b>未</b>写入服务列表。原始报错与诊断建议已生成，可在对话中输入「分析并修复」。',[{tool:'ansible.playbook',arg:I.target,res:'rc=2'},]);
+    log('执行部署',I.service+'@'+I.target,'失败：探针未通过');S.retries++;
+    render();return;
+  }
+  const id=I.service+'-'+I.version+'-'+I.target;
+  const svc={id,service:I.service,version:I.version,target:I.target,arch:I.arch,os:I.os,mode:I.mode,
+    install:'/etc/nginx',config:'/etc/nginx/nginx.conf',configText:S.files['roles/nginx/templates/nginx.conf.j2'],
+    ports:I.ports.slice(),status:'运行中',probe:'HTTP '+I.ports[0]+' 200'+(I.ports[1]?' · HTTPS '+I.ports[1]+' 200':''),
+    digest:pkg?pkg.sha:'local-build',cfgVer:1,created:now()};
+  S.services.unshift(svc);
+  const bundle={id:'PKG-'+String(S.bundles.length+1).padStart(3,'0'),name:I.service,version:I.version,
+    arch:I.arch,os:I.os,adapt:OS_ADAPT,files:Object.assign({},S.files),
+    sha:'b'+Math.abs(Array.from(id).reduce((a,c)=>a*31+c.charCodeAt(0),7)).toString(16).slice(0,10),created:now(),from:I.target};
+  S.bundles.unshift(bundle);
+  log('执行部署',id,'成功：rc=0 + 探针通过；已自动打包 '+bundle.id);
+  addMsg('agent','<b>部署成功</b>：'+esc(I.service)+' '+esc(I.version)+' @ '+esc(I.target)+'，Ansible rc=0 且业务探针通过。已自动加入<b>应用服务列表</b>，并把成功的 Playbook 打包为 <b>'+bundle.id+'</b>（可在「应用部署包」查看 YAML 与复用）。',
+    [{tool:'ansible.playbook',arg:I.target,res:'rc=0'},{tool:'probe.http',arg:'port '+I.ports.join(','),res:'HTTP 200'},{tool:'bundle.package',arg:bundle.id,res:'已入库'}]);
+  render();
+}
+function copyText(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('已复制')).catch(()=>toast('复制失败，请手工选中'));else toast('当前环境不支持剪贴板');}
+function downloadText(fn,txt){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已下载 '+fn);
+}
+function toggleReview(v){S.reviewed=v;render();}
+/* ---------- 服务配置修改 ---------- */
+function openCfg(id){
+  const s=S.services.find(x=>x.id===id);if(!s)return;
+  S.editSvc=id;S.editDraft=s.configText;S.editDiff='';S.cfgFailSim=false;S.page='services';render();
+}
+function saveCfgDraft(){if(!S.editSvc)return;S.editDiff=buildDiff(S.editDraft);render();}
+function buildDiff(next){
+  const s=S.services.find(x=>x.id===S.editSvc);if(!s)return '';
+  const a=s.configText.split('\n'),b=next.split('\n'),out=[];
+  const max=Math.max(a.length,b.length);
+  for(let i=0;i<max;i++){
+    if(a[i]!==b[i]){if(a[i]!==undefined)out.push('- '+a[i]);if(b[i]!==undefined)out.push('+ '+b[i]);}
+  }
+  return out.length?out.join('\n'):'（无变更）';
+}
+function pushConfig(){
+  if(!S.editSvc||!guard('推送配置',S.editSvc))return;
+  const s=S.services.find(x=>x.id===S.editSvc);if(!s)return;
+  if(S.editDraft===s.configText){toast('配置无变更');return;}
+  if(!S.editDiff)S.editDiff=buildDiff(S.editDraft);
+  s.prevConfig=s.configText;s.configText=S.editDraft;s.cfgVer++;
+  log('推送配置文件',s.id,'v'+s.cfgVer+' diff '+S.editDiff.split('\n').length+' 行');
+  addMsg('agent','已向 <code>'+esc(s.target)+'</code> 推送配置 diff（'+s.id+' v'+s.cfgVer+'），等待重新加载。',[{tool:'ansible.template',arg:s.config,res:'pushed'}]);
+  toast('配置已推送，请点击「重新加载」生效');S.page='services';render();
+}
+function reloadService(){
+  if(!S.editSvc||!guard('重新加载',S.editSvc))return;
+  const s=S.services.find(x=>x.id===S.editSvc);if(!s)return;
+  if(S.cfgFailSim){
+    if(s.prevConfig){s.configText=s.prevConfig;s.cfgVer++;s.prevConfig=null;}
+    s.status='已回滚';s.probe='reload 失败 → 自动回滚上一版';
+    log('重新加载',s.id,'失败：探针未通过，已自动回滚');
+    addMsg('agent','<b>重新加载失败</b>：nginx -t 校验不通过，平台已<b>自动回滚</b>到上一版配置并重载，服务恢复正常。',[{tool:'probe.http',arg:s.target,res:'FAIL → rollback'}]);
+  }else{
+    s.prevConfig=null;s.status='运行中';s.probe='HTTP '+s.ports[0]+' 200'+(s.ports[1]?' · HTTPS '+s.ports[1]+' 200':'');
+    log('重新加载',s.id,'成功：nginx -s reload + 探针通过');
+    addMsg('agent','<b>重新加载成功</b>：'+esc(s.id)+' v'+s.cfgVer+' 已生效，存活性探针通过。',[{tool:'probe.http',arg:s.target,res:'HTTP 200'}]);
+  }
+  S.cfgFailSim=false;render();
+}
+function quickParam(k,v){
+  if(!S.editSvc)return;
+  const s=S.services.find(x=>x.id===S.editSvc);if(!s)return;
+  let t=S.editDraft;
+  if(k==='worker')t=t.replace(/worker_processes \{\{ worker_processes \| default\(\d+\) \}\};/,'worker_processes {{ worker_processes | default('+v+') }};');
+  if(k==='port')t=t.replace(/listen \d+;/,'listen '+v+';');
+  if(k==='root')t=t.replace(/root \/var\/www\/html;/,'root '+v+';');
+  S.editDraft=t;S.editDiff=buildDiff(t);render();
+}
+/* ---------- 软件仓库 ---------- */
+function repoBackfill(name,ver,arch){
+  if(artifactOf(name,ver,arch))return '制品 '+name+' '+ver+' '+arch+' 已在仓库中';
+  const ext=arch==='arm64'?'deb':'rpm';
+  const item={name,version:ver,arch,os:arch==='arm64'?'Ubuntu 20/22':'CentOS 7/8 · Ubuntu 20/22',
+    path:'pkg/'+name+'/'+ver+'/'+arch+'/'+name+'-'+ver+'-'+arch+'.'+ext,
+    size:'1.9 MB',sha:Math.abs(Date.now()%1e16).toString(16).slice(0,16),source:'官方源回灌'};
+  S.catalog.push(item);log('公网回灌',item.path,'sha256='+item.sha);
+  return '已从公网官方源下载 '+name+' '+ver+' '+arch+' 并回灌仓库（sha256='+item.sha+'）';
+}
+function repoUpload(){
+  if(!guard('制品上传','catalog.json'))return;
+  const n=document.getElementById('upName').value.trim()||'nginx';
+  const v=document.getElementById('upVer').value.trim()||'1.27.2';
+  const a=document.getElementById('upArch').value;
+  if(artifactOf(n,v,a)){toast('该版本+架构已存在，禁止覆盖');return;}
+  const ext=/镜像|tar/i.test(document.getElementById('upFile').value)?'tar':'rpm';
+  const item={name:n,version:v,arch:a,os:document.getElementById('upOs').value||'CentOS 7/8',
+    path:(ext==='tar'?'image/':'pkg/')+n+'/'+v+'/'+a+'/'+n+'-'+v+'-'+a+'-offline.'+ext,
+    size:'手工上传',sha:Math.abs(Date.now()%1e16).toString(16).slice(0,16),source:'手工上传'};
+  S.catalog.push(item);log('制品上传',item.path,'sha256='+item.sha);
+  toast('已上传并登记 catalog');S.page='repo';render();
+}
+function repoCmd(c){
+  return c.path.indexOf('image/')===0?'docker load -i '+REPO_URL+'/'+c.path:'curl -O '+REPO_URL+'/'+c.path+'  # sha256:'+c.sha;
+}
+/* ---------- 资源池 ---------- */
+function importSource(src){
+  if(!guard('资源池导入',src))return;
+  const pool={
+    '资产表':{ip:'192.168.1.6',name:'x86-app-02',arch:'x86_64',os:'Rocky 8.9',cpu:8,mem:'16G',disk:'240G',nic:'1Gbps',src:'资产表'},
+    '网段扫描':{ip:'192.168.1.7',name:'arm-scan-01',arch:'arm64',os:'Ubuntu 22.04',cpu:16,mem:'32G',disk:'480G',nic:'10Gbps',src:'网段扫描'},
+    'CMDB':{ip:'192.168.1.8',name:'c86-cmdb-02',arch:'C86',os:'Kylin V10',cpu:32,mem:'64G',disk:'1TB',nic:'10Gbps',src:'CMDB'}
+  };
+  const h=pool[src];
+  if(!S.hosts.some(x=>x.ip===h.ip))S.hosts.push(h);
+  log('资源池导入',src,'当前 '+S.hosts.length+' 台');toast(src+' 同步完成，当前 '+S.hosts.length+' 台（按 IP 去重）');render();
+}
+/* ---------- 渲染 ---------- */
+function renderNav(){
+  document.getElementById('nav').innerHTML='<div class="grp">实施与资产</div>'+NAV.map(n=>{
+    const k=n.key,c=k?S[k].length:'';
+    return '<button class="'+(S.page===n.id?'on':'')+'" onclick="go(\''+n.id+'\')"><span>'+n.icon+' '+n.name+'</span>'+(c!==''?'<span class="cnt">'+c+'</span>':'')+'</button>';
+  }).join('');
+  document.getElementById('sfoot').innerHTML='笔记本随身 · Ansible 控制端<br>LLM: '+(S.llm==='routing'?'按场景路由':'单一模型')+' · MCP 双向';
+}
+function renderTop(){
+  const title=(NAV.find(n=>n.id===S.page)||{}).name||'';
+  document.getElementById('top').innerHTML='<h1>'+title+'</h1>'+
+    tag(S.env==='prod'?'生产环境':'Staging',S.env==='prod'?'red':'green')+
+    tag('连接：'+S.conn,'blue')+
+    '<span class="sp"></span>'+
+    '<select onchange="S.env=this.value;render()" title="环境">'+['staging','prod'].map(x=>'<option value="'+x+'" '+(S.env===x?'selected':'')+'>'+(x==='prod'?'生产环境':'Staging')+'</option>').join('')+'</select>'+
+    '<select onchange="S.conn=this.value;render()" title="现场连接">'+['直连网线','跳板机','临时 SSH'].map(x=>'<option '+(S.conn===x?'selected':'')+'>'+x+'</option>').join('')+'</select>'+
+    '<select onchange="S.role=this.value;render()" title="角色">'+['admin','engineer','审计只读'].map(x=>'<option '+(S.role===x?'selected':'')+'>'+x+'</option>').join('')+'</select>'+
+    '<button class="btn" onclick="demo()">▶ 一键演示</button>';
+}
+function renderWorkbench(){
+  const I=S.intent,keys=Object.keys(S.files);
+  const slots=I?'<div class="slots"><span class="slot">服务 <b>'+esc(I.service)+'</b></span><span class="slot">版本 <b>'+esc(I.version)+'</b></span><span class="slot">目标 <b>'+esc(I.target)+'</b></span><span class="slot">架构 <b>'+esc(I.arch)+'</b></span><span class="slot">形态 <b>'+modeName(I.mode)+'</b></span><span class="slot">特性 <b>'+esc(I.features.join('+')||'基础安装')+'</b></span><span class="slot">端口 <b>'+I.ports.join('/')+'</b></span></div>'
+    :'<p class="muted" style="margin:0">在右侧输入部署需求后，这里会自动生成 Playbook、配置文件、启停命令与端口清单。</p>';
+  const tabs=keys.map(k=>'<button class="tab '+(S.activeFile===k?'on':'')+'" onclick="S.activeFile='+JSON.stringify(k)+';render()">'+esc(k)+'</button>').join('');
+  const code=S.files[S.activeFile]||'# 等待对话解析生成编排文件…\n# 示例：部署 nginx 1.27.2 到 192.168.1.2，直接部署到服务器，要实现反向代理和静态页面还有 SSL 配置';
+  const gates=S.gate.length?S.gate.map(g=>'<span class="g '+(g[1]?'':'bad')+'">'+(g[1]?'✓':'✕')+' '+g[0]+'</span>').join(''):'<span class="muted">生成后执行 6 项静态门禁</span>';
+  const ready=S.gateOk&&S.reviewed&&S.role!=='审计只读'&&S.role!=='auditor';
+  return '<div class="wb"><section class="artifact">'+
+    '<div class="art-head"><h2>📄 编排产物工作区 '+tag(keys.length?'已生成':'待生成',keys.length?'green':'gray')+'</h2>'+slots+'</div>'+
+    '<div class="tabs">'+tabs+'</div>'+
+    '<div class="art-bar"><span>'+esc(S.activeFile||'')+'</span><span class="sp" style="flex:1"></span>'+
+      (keys.length?'<button class="btn" onclick="copyText(S.files[S.activeFile])">复制</button> <button class="btn" onclick="downloadText(S.activeFile,S.files[S.activeFile])">下载文件</button>':'')+'</div>'+
+    '<div class="art-code"><pre><code>'+esc(code)+'</code></pre></div>'+
+    '<div class="art-foot"><div class="gates">'+gates+'</div>'+
+      '<label style="font-size:12px;cursor:pointer"><input type="checkbox" '+(S.reviewed?'checked':'')+' onchange="toggleReview(this.checked)" '+(keys.length?'':'disabled')+'> 已逐项打开核对无误</label>'+
+      '<button class="btn primary" '+(ready?'':'disabled')+' onclick="doDeploy()">▶ 执行部署（Ansible）</button>'+
+    '</div></section>'+
+    '<section class="chatpane"><div class="chat" id="chat">'+S.msgs.map(m=>{
+      if(m.role==='user')return '<div class="msg user">'+m.text+'</div>';
+      return '<div class="msg agent"><div class="who">OPDeploy Agent · '+now()+'</div><div class="bubble"><p>'+m.text+'</p>'+toolCalls(m.tools)+(m.card||'')+'</div></div>';
+    }).join('')+'</div>'+
+    '<div class="inputbar"><div class="quick">'+
+      ['部署 nginx 1.27.2 到 192.168.1.2，直接部署到服务器，要实现反向代理和静态页面还有 SSL 配置','worker_processes 改为 4','执行部署','回灌 nginx 1.24.0 arm64','部署报错 exec format error，分析并修复','生成部署文档'].map(q=>'<button class="q" onclick="fillQ('+JSON.stringify(q)+')">'+esc(q.length>34?q.slice(0,34)+'…':q)+'</button>').join('')+
+      '</div><div class="inrow"><input id="ask" placeholder="用一句话描述要部署的服务、版本、目标 IP、方式与功能…" onkeydown="if(event.key===\'Enter\')send()"><button class="btn primary" onclick="send()">发送</button></div></div>'+
+    '</section></div>';
+}
+function fillQ(q){const e=document.getElementById('ask');if(e){e.value=q;e.focus();}}
+function renderServices(){
+  const rows=S.services.map(s=>'<tr><td><b>'+esc(s.service)+'</b> '+esc(s.version)+'<br><span class="muted">'+esc(s.id)+'</span></td><td>'+esc(s.target)+'<br><span class="muted">'+esc(s.arch)+' · '+esc(s.os)+'</span></td><td>'+modeName(s.mode)+'</td><td>'+esc(s.install)+'<br><span class="muted">'+esc(s.config)+'</span></td><td>'+s.ports.join(' / ')+'</td><td>'+tag(s.status,s.status==='运行中'?'green':'amber')+'<br><span class="muted">'+esc(s.probe)+'</span></td><td><button class="btn" onclick="openCfg(\''+esc(s.id)+'\')">修改配置</button> <button class="btn" onclick="go(\'bundles\')">部署包</button></td></tr>').join('');
+  let detail='';
+  if(S.editSvc){
+    const s=S.services.find(x=>x.id===S.editSvc);
+    if(s){
+      detail='<div class="panel"><div class="ph"><h3>在线配置管理 · '+esc(s.id)+'（当前 v'+s.cfgVer+'）</h3><span class="sp" style="flex:1"></span>'+
+        '<button class="btn" onclick="quickParam(\'worker\',4)">worker=4</button><button class="btn" onclick="quickParam(\'port\',8080)">端口=8080</button><button class="btn" onclick="quickParam(\'root\',\'/data/www\')">静态目录=/data/www</button></div>'+
+        '<textarea class="cfg" id="cfgText" oninput="S.editDraft=this.value">'+esc(S.editDraft)+'</textarea>'+
+        '<div style="margin:8px 0"><button class="btn" onclick="saveCfgDraft()">生成配置 diff</button> <button class="btn primary" onclick="pushConfig()">推送配置文件</button> <button class="btn ok" onclick="reloadService()">重新加载（reload）</button> '+
+        '<label style="margin-left:10px;font-size:12px"><input type="checkbox" '+(S.cfgFailSim?'checked':'')+' onchange="S.cfgFailSim=this.checked"> 模拟探针失败（验证自动回滚）</label></div>'+
+        (S.editDiff?'<div class="diff"><b>配置 diff</b>\n'+esc(S.editDiff)+'</div>':'')+
+        '</div>';
+    }
+  }
+  return '<div class="page"><div class="ph"><h2>应用服务列表</h2>'+tag(S.services.length+' 个服务','blue')+'<span class="sp" style="flex:1"></span><span class="muted">部署成功的实例自动进入此列表，支持查看配置、推送与重新加载</span></div>'+
+    (S.services.length?'<div class="panel"><table><tr><th>服务 / 版本</th><th>部署位置（服务器）</th><th>形态</th><th>安装 / 配置路径</th><th>端口</th><th>部署状态</th><th>操作</th></tr>'+rows+'</table></div>':'<div class="empty">暂无已部署服务。请先在「对话实施台」生成并核对编排后执行部署。</div>')+detail+'</div>';
+}
+function renderBundles(){
+  if(!S.bundles.length)return '<div class="page"><div class="ph"><h2>应用部署包</h2></div><div class="empty">部署成功后，Ansible Playbook 与配置文件会自动打包入库，显示适配的操作系统与架构。</div></div>';
+  if(!S.openBundle)S.openBundle=S.bundles[0].id;
+  const b=S.bundles.find(x=>x.id===S.openBundle)||S.bundles[0];
+  if(!S.bundleFile||!b.files[S.bundleFile])S.bundleFile=Object.keys(b.files)[0];
+  const list=S.bundles.map(x=>'<div class="bcard '+(x.id===b.id?'on':'')+'" onclick="S.openBundle=\''+esc(x.id)+'\';S.bundleFile=\'playbook.yml\';render()"><b>'+esc(x.name)+' '+esc(x.version)+'</b> '+tag(x.id,'blue')+'<div class="desc">'+esc(x.adapt)+'</div><div class="desc">来源 '+esc(x.from)+' · '+esc(x.created)+' · sha '+esc(x.sha)+'</div></div>').join('');
+  const tabs=Object.keys(b.files).map(k=>'<button class="tab '+(S.bundleFile===k?'on':'')+'" onclick="S.bundleFile='+JSON.stringify(k)+';render()">'+esc(k)+'</button>').join('');
+  return '<div class="page"><div class="ph"><h2>应用部署包</h2><span class="muted">已沉淀 '+S.bundles.length+' 个可复用部署包</span></div><div class="split">'+
+    '<div>'+list+'</div>'+
+    '<div class="panel"><div class="ph"><h3>'+esc(b.name)+' '+esc(b.version)+' · '+esc(b.id)+'</h3><span class="sp" style="flex:1"></span>'+
+      '<button class="btn" onclick="downloadText(\''+esc(b.id)+'.tar.gz.md\',JSON.stringify({manifest:{id:b.id,name:b.name,version:b.version,arch:b.arch,os:b.os,sha:b.sha,adapt:b.adapt},files:b.files},null,2))">导出包清单</button>'+
+      '<button class="btn primary" onclick="reuseBundle(\''+esc(b.id)+'\')">基于此包新建部署</button></div>'+
+      '<div class="note">'+esc(b.adapt)+' · 校验和 <code>'+esc(b.sha)+'</code> · 复用前仍需核对目标 IP 与变量</div>'+
+      '<div class="tabs" style="border:0;background:none;padding:0">'+tabs+'</div>'+
+      '<pre><code>'+esc(b.files[S.bundleFile]||'')+'</code></pre></div></div></div>';
+}
+function reuseBundle(id){
+  if(!guard('基于该包部署',id))return;
+  const b=S.bundles.find(x=>x.id===id);if(!b)return;
+  S.intent={service:b.name,version:b.version,target:'192.168.1.2',arch:b.arch,os:b.os,mode:'pkg',features:['反向代理','静态页面','SSL'],ports:[80,443],worker:2,upstream:'127.0.0.1:8080',staticRoot:'/var/www/html',sslCert:'/etc/nginx/ssl/server.crt',sslKey:'/etc/nginx/ssl/server.key',missing:[]};
+  S.files=Object.assign({},b.files);S.activeFile='playbook.yml';S.reviewed=false;S.dryRun=true;runGates(S.intent);
+  S.page='chat';addMsg('agent','已载入部署包 <b>'+esc(id)+'</b> 到左侧产物区。现场只需修改目标 IP 与变量，重新核对后执行。',[{tool:'bundle.load',arg:id,res:'已载入'}]);render();toast('已载入部署包，请修改 IP 后核对执行');
+}
+function renderRepo(){
+  const fs=['全部','nginx','kafka','mysql','离线镜像'];
+  const list=S.catalog.filter(c=>S.repoFilter==='全部'||(S.repoFilter==='离线镜像'?/^image\//.test(c.path):c.name===S.repoFilter));
+  const rows=list.map(c=>'<tr><td><code>'+esc(c.path)+'</code></td><td>'+esc(c.name)+'</td><td>'+esc(c.version)+'</td><td>'+esc(c.arch)+'</td><td>'+esc(c.os)+'</td><td>'+esc(c.size)+'</td><td><code>'+esc(c.sha)+'</code></td><td>'+tag(c.source,c.source==='手工上传'?'blue':'green')+'</td><td><button class="btn" onclick="copyText('+JSON.stringify(repoCmd(c))+')">下载命令</button></td></tr>').join('');
+  return '<div class="page"><div class="ph"><h2>软件仓库（nginx 静态服务）</h2>'+tag(REPO_URL,'blue')+'<span class="sp" style="flex:1"></span>'+
+    '<button class="btn primary" onclick="document.getElementById(\'uploadBox\').style.display=\'block\'">＋ 上传制品 / 离线镜像</button>'+
+    '<button class="btn" onclick="repoBackfill(\'nginx\',\'1.27.2\',\'arm64\');render()">公网下载回灌示例</button></div>'+
+    '<div class="panel"><div class="note">现场断网也能安装：Playbook 默认从本仓库拉取 rpm/deb 或 <code>docker load -i</code> 离线镜像；缺失时先在此回灌，sha256 登记后下次复用。</div>'+
+    '<details><summary style="cursor:pointer;color:#12406f;font-weight:600;font-size:12.5px">查看 nginx 仓库站点配置</summary><pre>server { listen 8080; root /opt/opdeploy-repo; autoindex on; autoindex_exact_size off; limit_rate 20m; }</pre></details></div>'+
+    '<div class="panel" id="uploadBox" style="display:none"><h3>上传入库</h3><div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<input id="upName" placeholder="服务名 nginx"><input id="upVer" placeholder="版本 1.27.2"><select id="upArch"><option>x86_64</option><option>arm64</option><option>C86</option></select>'+
+    '<input id="upOs" placeholder="适配 OS"><input id="upFile" placeholder="选择文件或离线镜像 tar" style="width:220px">'+
+    '<button class="btn primary" onclick="repoUpload()">计算 sha256 并入库</button></div><p class="muted">禁止覆盖已有「版本+架构」条目。</p></div>'+
+    '<div class="panel"><div style="margin-bottom:10px">'+fs.map(f=>'<button class="btn '+(S.repoFilter===f?'primary':'')+'" style="margin-right:6px" onclick="S.repoFilter=\''+f+'\';render()">'+f+'</button>').join('')+'</div>'+
+    '<table><tr><th>仓库路径</th><th>服务</th><th>版本</th><th>架构</th><th>适配 OS</th><th>大小</th><th>sha256</th><th>来源</th><th>操作</th></tr>'+(rows||'<tr><td colspan="9" class="muted">该分类暂无制品</td></tr>')+'</table></div></div>';
+}
+function renderAssets(){
+  const rows=S.hosts.map(h=>'<tr><td><code>'+h.ip+'</code></td><td>'+esc(h.name)+'</td><td>'+tag(h.arch,h.arch==='arm64'?'amber':'blue')+'</td><td>'+esc(h.os)+'</td><td>'+h.cpu+'C</td><td>'+esc(h.mem)+'</td><td>'+esc(h.disk)+'</td><td>'+esc(h.nic)+'</td><td>'+esc(h.src)+'</td></tr>').join('');
+  return '<div class="page"><div class="ph"><h2>资源池</h2><span class="sp" style="flex:1"></span>'+
+    ['资产表','网段扫描','CMDB'].map(x=>'<button class="btn" onclick="importSource(\''+x+'\')">＋ 导入 '+x+'</button>').join('')+'</div>'+
+    '<div class="panel"><div class="note">支持 Excel/资产表导入、现场网段扫描探测、对接已有 CMDB；按 IP 去重，含 arm / x86 / C86 架构与网卡带宽。</div>'+
+    '<table><tr><th>IP</th><th>主机名</th><th>架构</th><th>操作系统</th><th>CPU</th><th>内存</th><th>磁盘</th><th>网卡带宽</th><th>来源</th></tr>'+rows+'</table></div></div>';
+}
+function renderSettings(){
+  return '<div class="page"><div class="ph"><h2>平台设置</h2></div><div class="split">'+
+  '<div class="panel"><h3>LLM 路由</h3><p>模型来源：本地大模型 / DeepSeek 等，可在部署时配置 API 地址与密钥（走环境变量，不落库）。</p>'+
+  '<div style="margin:8px 0"><button class="btn '+(S.llm==='single'?'primary':'')+'" onclick="S.llm=\'single\';render()">单一模型</button> <button class="btn '+(S.llm==='routing'?'primary':'')+'" onclick="S.llm=\'routing\';render()">按场景路由</button></div>'+
+  '<p class="muted">'+(S.llm==='routing'?'生成 YAML/Playbook → 强模型；生产报错诊断 → 本地模型，避免敏感日志外送。':'所有任务走同一个可配置模型。')+'</p></div>'+
+  '<div class="panel"><h3>双向 MCP</h3><p><b>内置 Agent 调用</b>（MCP Client）：<code>host.resolve_facts</code>、<code>repo.check_ready</code>、<code>ansible.playbook</code>、<code>service.status</code>、<code>bundle.package</code>。</p>'+
+  '<p><b>对外暴露</b>（MCP Server）：<code>opdeploy.deploy</code>、<code>opdeploy.list_services</code>、<code>opdeploy.repo_download</code>，供第三方 Agent 调用。</p>'+
+  '<p class="warn">笔记本内运行 Ansible 控制端与 nginx 制品仓库；现场直连 / 跳板机 / 临时 SSH 均支持。</p></div>'+
+  '<div class="panel" style="grid-column:1/-1"><h3>审计日志（无明文凭据）</h3><table><tr><th>时间</th><th>角色</th><th>动作</th><th>对象</th><th>结果</th></tr>'+
+  (S.audit.length?S.audit.map(a=>'<tr><td>'+esc(a.t)+'</td><td>'+esc(a.who)+'</td><td>'+esc(a.action)+'</td><td><code>'+esc(a.target)+'</code></td><td>'+esc(a.result)+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">暂无操作记录</td></tr>')+'</table></div></div>';
+}
+function render(){
+  renderNav();renderTop();
+  const m={chat:renderWorkbench,services:renderServices,bundles:renderBundles,repo:renderRepo,assets:renderAssets,settings:renderSettings};
+  document.getElementById('main').innerHTML=(m[S.page]||renderWorkbench)();
+}
+function go(p){S.page=p;render();}
+function demo(){
+  S.page='chat';render();
+  const e=document.getElementById('ask');
+  if(e){e.value='部署 nginx 1.27.2 到 192.168.1.2，直接部署到服务器，要实现反向代理和静态页面还有 SSL 配置';send();}
+  S.reviewed=true;S.dryRun=true;runGates(S.intent);doDeploy();
+  toast('演示完成：左侧产物 → 人工核对 → 执行 → 服务列表 + 应用部署包');
+}
+render();
+</script>
+</body>
+</html>
